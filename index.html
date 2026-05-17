@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P A R A D O X _ T E R M I N A L</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html {
+            width: 100%; height: 100%;
+            background-color: #000;
+            overflow: hidden;
+            user-select: none;
+            cursor: none; 
+        }
+
+        canvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+
+        /* 极端粗野主义启动屏 */
+        #init-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: #000; z-index: 9999; cursor: crosshair;
+        }
+        #init-screen h1 { 
+            color: #fff; font-size: 5vw; letter-spacing: -0.5vw; font-weight: 900; 
+            font-family: 'Heiti SC', 'SimHei', 'Impact', sans-serif; text-align: center; 
+            mix-blend-mode: difference;
+            text-transform: uppercase;
+            text-shadow: 4px 0 #f00, -4px 0 #00f;
+            animation: glitch-brutal 0.05s infinite;
+            will-change: transform, text-shadow;
+        }
+        #init-screen p { 
+            color: #fff; margin-top: 2vw; font-family: monospace; letter-spacing: 1vw; 
+            font-size: 1.5vw; background: #f00; padding: 0.5vw 2vw;
+            animation: strobe-text 0.1s infinite; 
+        }
+
+        /* 极化滤镜层 (优化性能版) */
+        #filter-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 100; mix-blend-mode: overlay;
+            transition: filter 0.5s, background 0.5s;
+            will-change: filter;
+        }
+        
+        /* 工业级高对比扫描线 */
+        .scanlines {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60;
+            background: 
+                linear-gradient(rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.6) 50%), 
+                linear-gradient(90deg, rgba(255, 0, 0, 0.15), rgba(0, 255, 0, 0.05), rgba(0, 0, 255, 0.15));
+            background-size: 100% 4px, 5px 100%; opacity: 0.9; mix-blend-mode: color-dodge;
+        }
+
+        /* 全局画面撕裂干扰 (Screen Tearing - 优化 polygon 点数) */
+        .screen-tear {
+            animation: tear-effect 0.05s infinite alternate;
+            will-change: transform, filter;
+        }
+        @keyframes tear-effect {
+            0% { transform: translateX(0); filter: hue-rotate(0deg); }
+            20% { transform: translateX(-15px); filter: hue-rotate(90deg); }
+            40% { transform: translateX(15px); filter: invert(1); }
+            60% { transform: translateX(0); }
+            80% { transform: translateX(10px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* 潜意识容器 */
+        #memory-text-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 200; overflow: hidden;
+            perspective: 1000px; 
+        }
+        
+        .memory-flash {
+            position: absolute; font-weight: 900; opacity: 0; 
+            transform-origin: center; text-align: center;
+            will-change: transform, opacity;
+        }
+
+        /* 极端异化动画：肉块蠕动 (地狱) - 移除阴影动画提高帧率 */
+        .meat-quiver {
+            display: inline-block;
+            animation: meat-anim 0.05s infinite;
+            will-change: transform;
+        }
+        @keyframes meat-anim {
+            0% { transform: scale(1) translate(0, 0) rotate(0deg); }
+            50% { transform: scale(1.2) translate(5px, -5px) rotate(5deg); }
+            100% { transform: scale(0.8) translate(-5px, 5px) rotate(-5deg); }
+        }
+
+        /* 神圣极权暴乱 (天堂) - 抛弃平滑，改为闪爆 */
+        .heaven-dominate {
+            width: 100vw;
+            color: #000;
+            background: #fff;
+            font-family: 'Songti SC', 'SimSun', 'Times New Roman', serif;
+            font-weight: 900;
+            text-align: center;
+            mix-blend-mode: exclusion;
+            animation: god-glitch 0.08s infinite;
+            will-change: filter, transform;
+        }
+        @keyframes god-glitch {
+            0% { filter: invert(0); transform: translate(-50%, -50%) scale(1.1) skewX(5deg); }
+            50% { filter: invert(1); transform: translate(-50%, -50%) scale(0.9) skewX(-5deg); }
+            100% { filter: invert(0); transform: translate(-50%, -50%) scale(1.2) skewY(5deg); }
+        }
+
+        /* 纪元崩坏的极致物理频闪 (暴力美学版) - 移除卡顿的 blur */
+        .strobe-collapse { animation: collapse-flash 0.05s 6; } 
+        @keyframes collapse-flash { 
+            0% { background: #fff; filter: invert(1) contrast(100) grayscale(1); } 
+            25% { background: #f00; filter: contrast(50) saturate(50) hue-rotate(90deg); } 
+            50% { background: #000; filter: invert(1) hue-rotate(180deg); } 
+            75% { background: #fff; filter: invert(1); }
+            100% { background: transparent; filter: none; }
+        }
+
+        @keyframes glitch-brutal { 
+            0% { transform: translate(5px, 5px) scale(1.05); } 
+            50% { transform: translate(-5px, -5px) scale(0.95); } 
+            100% { transform: translate(5px, -5px) scale(1.02); } 
+        }
+        @keyframes strobe-text { 0% { opacity: 1; background: #fff; color: #000; } 50% { opacity: 0; background: #f00; color: #fff; } 100% { opacity: 1; background: #000; color: #fff; } }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="init-screen">
+        <h1>痛 楚 与 极 权</h1>
+        <p>INITIALIZE DECONSTRUCTION</p>
+    </div>
+
+    <div class="scanlines"></div>
+    <div id="filter-layer"></div>
+    <div id="memory-text-container"></div>
+
+<script>
+    // ==========================================
+    // 悖论音频引擎 (The Paradox Audio Engine)
+    // ==========================================
+    let audioCtx, masterGain;
+    let harshDistortion;
+    let cycleTimeout, kickTimer;
+    let currentPolarity = 'heaven'; 
+    let intensityLevel = 1; // 疯狂曲线的核心变量
+    
+    let activeOscillators = [];
+
+    function initAudio() {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.9; 
+        masterGain.connect(audioCtx.destination);
+
+        harshDistortion = audioCtx.createWaveShaper();
+        harshDistortion.curve = makeDistortionCurve(10); // 初始失真度极低，保留真实感
+        harshDistortion.oversample = 'none'; 
+    }
+
+    function makeDistortionCurve(amount) {
+        let n_samples = 44100, curve = new Float32Array(n_samples), deg = Math.PI / 180, x;
+        for (let i = 0; i < n_samples; ++i ) {
+            x = i * 2 / n_samples - 1;
+            curve[i] = ( 3 + amount ) * x * 20 * deg / ( Math.PI + amount * Math.abs(x) );
+        }
+        return curve;
+    }
+
+    function clearAudio() {
+        activeOscillators.forEach(node => {
+            try { node.stop(); node.disconnect(); } catch(e){}
+        });
+        activeOscillators = [];
+        clearTimeout(kickTimer);
+    }
+
+    // 地狱音频：痛苦的美好 (环境悲鸣 + 撕裂重鼓)
+    function buildHellAudio() {
+        const padFreqs = [220.00, 261.63, 329.63]; 
+        padFreqs.forEach(freq => {
+            let osc = audioCtx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = freq;
+            let g = audioCtx.createGain(); g.gain.value = 0;
+            g.gain.setTargetAtTime(0.15, audioCtx.currentTime, 2.0); 
+            
+            let filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 600;
+            osc.connect(filter).connect(g).connect(masterGain);
+            osc.start(); activeOscillators.push(osc);
+        });
+
+        function scheduleKick() {
+            let osc = audioCtx.createOscillator(); let g = audioCtx.createGain();
+            osc.type = 'sine'; 
+            osc.frequency.setValueAtTime(150 + intensityLevel * 10, audioCtx.currentTime); // 初期下潜不深
+            osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.05);
+            
+            g.gain.setValueAtTime(1, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+            
+            // 失真度随着轮回指数级增长 (起初是正常的Techno，后期变成Extratone噪墙)
+            harshDistortion.curve = makeDistortionCurve(10 + intensityLevel * 20);
+            osc.connect(harshDistortion).connect(g).connect(masterGain);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+
+            // 物理震动随等级增长
+            let shakeStr = intensityLevel * 1.5;
+            if (shakeStr > 0) {
+                document.body.style.transform = `translate(${(Math.random()-0.5)*shakeStr}vw, ${(Math.random()-0.5)*shakeStr}vh)`;
+                setTimeout(() => document.body.style.transform = 'none', 15);
+            }
+
+            // 间隔越来越短
+            let delay = Math.max(25, 400 - intensityLevel * 25); 
+            kickTimer = setTimeout(scheduleKick, delay);
+        }
+        scheduleKick();
+
+        // 肮脏噪波，初期几乎听不见
+        let noiseOsc = audioCtx.createOscillator(); noiseOsc.type = 'sawtooth'; noiseOsc.frequency.value = 40 + Math.random()*20;
+        let nGain = audioCtx.createGain(); nGain.gain.value = Math.min(0.2, intensityLevel * 0.01);
+        noiseOsc.connect(harshDistortion).connect(nGain).connect(masterGain);
+        noiseOsc.start(); activeOscillators.push(noiseOsc);
+    }
+
+    // 天堂音频：疯狂的机械极权 (强暴式方波切割 + 失真神音)
+    function buildHeavenAudio() {
+        const freqs = [261.63, 329.63, 392.00, 523.25, 1046.50];
+        freqs.forEach((freq, idx) => {
+            let osc = audioCtx.createOscillator(); 
+            // 初期用温和的正弦波，后期突变成刺耳方波
+            osc.type = intensityLevel > 5 ? 'square' : 'sine'; 
+            osc.frequency.value = freq;
+            let g = audioCtx.createGain(); 
+            g.gain.value = 0.3; 
+            
+            // 极速门限切割：初期没有，后期介入
+            if (intensityLevel > 3) {
+                let stutterLfo = audioCtx.createOscillator(); stutterLfo.type = 'square'; 
+                stutterLfo.frequency.value = 5 + (intensityLevel * 1.5); 
+                let stutterGain = audioCtx.createGain(); stutterGain.gain.value = 1;
+                stutterLfo.connect(stutterGain).connect(g.gain); 
+                stutterLfo.start(); activeOscillators.push(stutterLfo);
+            }
+
+            // 走音系统：初期极其纯净和谐，后期令人作呕
+            let lfo = audioCtx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.1 + idx*0.05;
+            let lfoGain = audioCtx.createGain(); lfoGain.gain.value = Math.max(0, intensityLevel * 2 - 4); // 延迟走音
+            lfo.connect(lfoGain).connect(osc.frequency); lfo.start(); activeOscillators.push(lfo);
+            
+            osc.connect(harshDistortion).connect(g).connect(masterGain);
+            osc.start(); activeOscillators.push(osc);
+        });
+
+        // 刺破耳膜的高频狗哨，极不规律，初期没有
+        function fireDogWhistle() {
+            if (intensityLevel < 6) return; // 后期才出现绝对精神控制
+            let controlOsc = audioCtx.createOscillator(); controlOsc.type = 'sawtooth'; 
+            controlOsc.frequency.value = 10000 + Math.random() * 5000; 
+            let cGain = audioCtx.createGain(); cGain.gain.setValueAtTime(0.05 + (intensityLevel*0.01), audioCtx.currentTime); 
+            cGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            
+            let panner = audioCtx.createStereoPanner();
+            panner.pan.value = Math.random() > 0.5 ? 1 : -1;
+
+            controlOsc.connect(panner).connect(masterGain);
+            controlOsc.start(); controlOsc.stop(audioCtx.currentTime + 0.1);
+            
+            setTimeout(fireDogWhistle, Math.random() * (1500 - Math.min(1300, intensityLevel*40)));
+        }
+        fireDogWhistle();
+    }
+
+    // ==========================================
+    // 人类童年记忆矩阵：形体与欲望 (Memory & Shape Matrix)
+    // ==========================================
+    const scenes = [
+        // --- 痛苦的美好 (地狱/解构/自由) ---
+        {
+            polarity: 'hell', 
+            texts: [
+                "铁锈割破了喉咙", "滑下去就自由了", "痛楚即真实", "血肉的秋千", 
+                "你的眼泪很美", "别怕疼", "融化在这片泥土里", "撕裂的快感"
+            ],
+            bgColor: 0x1a0000, fogColor: 0x330000, filter: 'saturate(5) contrast(3) hue-rotate(-10deg)',
+            build: (group, lvl) => {
+                const matWire = new THREE.MeshPhongMaterial({ color: 0xff0000, emissive: 0x440000, wireframe: true, shininess: 50 });
+                for(let i=0; i<20 + lvl; i++) {
+                    let geo = new THREE.TorusKnotGeometry(20 + Math.random()*30, 2, 64, 8); 
+                    let mesh = new THREE.Mesh(geo, matWire);
+                    mesh.position.set((Math.random()-0.5)*150, (Math.random()-0.5)*150, (Math.random()-0.5)*150);
+                    mesh.userData = { rot: new THREE.Vector3(Math.random()*0.05, Math.random()*0.05, Math.random()*0.05) };
+                    group.add(mesh);
+                }
+                const heartMat = new THREE.MeshLambertMaterial({ color: 0x880000, emissive: 0x220000 });
+                let heart = new THREE.Mesh(new THREE.OctahedronGeometry(15, 2), heartMat); 
+                group.add(heart);
+
+                group.userData = { anim: (g, t, d) => { 
+                    g.children.forEach(c => { 
+                        if(c.geometry.type === 'TorusKnotGeometry') {
+                            c.rotation.x += c.userData.rot.x*(1+lvl*0.05); c.rotation.y += c.userData.rot.y*(1+lvl*0.05); 
+                        } else {
+                            let s = 1 + Math.sin(t * (10 + lvl*0.5)) * 0.2; c.scale.set(s,s,s); 
+                        }
+                    });
+                } };
+            },
+            audio: buildHellAudio
+        },
+        {
+            polarity: 'hell', 
+            texts: [
+                "福尔马林的甜味", "剖开你的肚子", "血管在跳动", "拥抱你的内脏", 
+                "死亡很温暖", "不要缝合", "让血流干", "真实的存在"
+            ],
+            bgColor: 0x220505, fogColor: 0x110000, filter: 'saturate(3) contrast(2) hue-rotate(-30deg)',
+            build: (group, lvl) => {
+                const matFlesh = new THREE.MeshLambertMaterial({ color: 0xaa0000, emissive: 0x220000 });
+                for(let z=-300; z<100; z+=20) {
+                    let arch = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 10, 16, 1, true, 0, Math.PI), matFlesh);
+                    arch.rotation.x = Math.PI / 2;
+                    arch.position.set(0, -10, z);
+                    group.add(arch);
+                }
+                group.userData = { anim: (g, t, d) => { 
+                    g.position.z += d * (30 + lvl * 5); // 疯狂拉扯下坠
+                    if(g.position.z > 20) g.position.z -= 20;
+                } };
+            },
+            audio: buildHellAudio
+        },
+
+        // --- 美好的邪恶 (天堂/极权/毫无逻辑的洗脑) ---
+        {
+            polarity: 'heaven',
+            texts: [
+                "「切除悲伤」", "「绝对服从」", "「完美格式化」", "「自由即错误」", 
+                "「被同化」", "「微笑至死」", "「放弃意志」", "「无瑕的空洞」"
+            ],
+            bgColor: 0xffffff, fogColor: 0xdddddd, filter: 'invert(1) contrast(10) saturate(5) hue-rotate(180deg)',
+            build: (group, lvl) => {
+                const matSolid = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x555555 });
+                const geo = new THREE.ConeGeometry(2, 50, 4);
+                const count = 300;
+                let instancedMesh = new THREE.InstancedMesh(geo, matSolid, count);
+                
+                let dummy = new THREE.Object3D();
+                for(let i=0; i<count; i++) {
+                    dummy.position.set((Math.random()-0.5)*100, (Math.random()-0.5)*100, (Math.random()-0.5)*100);
+                    dummy.lookAt(0,0,0);
+                    dummy.updateMatrix();
+                    instancedMesh.setMatrixAt(i, dummy.matrix);
+                }
+                group.add(instancedMesh);
+                
+                let eye = new THREE.Mesh(new THREE.SphereGeometry(15, 32, 32), new THREE.MeshBasicMaterial({color: 0x000000}));
+                group.add(eye);
+
+                group.userData = { anim: (g, t, d) => {
+                    // 初期微颤，后期疯狂乱跳
+                    let jitter = Math.max(0, (lvl - 5) * 0.5);
+                    g.position.x = (Math.random() - 0.5) * jitter;
+                    g.position.y = (Math.random() - 0.5) * jitter;
+                    eye.scale.set(1 + Math.random()*0.1*lvl, 1 + Math.random()*0.1*lvl, 1 + Math.random()*0.1*lvl);
+                } };
+            },
+            audio: buildHeavenAudio
+        },
+        {
+            polarity: 'heaven',
+            texts: [
+                "「请盯着屏幕」", "「数据覆写」", "「成为信号」", "「抹除人格」", 
+                "「系统修正」", "「神圣覆盖」", "「不准眨眼」", "「神说」"
+            ],
+            bgColor: 0xffffff, fogColor: 0xcccccc, filter: 'invert(1) contrast(20) hue-rotate(90deg)',
+            build: (group, lvl) => {
+                const matScreen = new THREE.MeshBasicMaterial({ color: 0x000000 }); 
+                for(let i=1; i<=10; i++) {
+                    let mesh = new THREE.Mesh(new THREE.TorusGeometry(10*i, 1, 16, 64), matScreen);
+                    mesh.userData = { rx: Math.random()*0.5, ry: Math.random()*0.5, rz: Math.random()*0.5 };
+                    group.add(mesh);
+                }
+                group.userData = { anim: (g, t, d) => {
+                    g.children.forEach(c => {
+                        c.rotation.x += c.userData.rx * (1 + lvl*0.1);
+                        c.rotation.y += c.userData.ry * (1 + lvl*0.1);
+                        c.rotation.z += c.userData.rz * (1 + lvl*0.1);
+                        if(Math.random() < 0.05 * lvl) c.scale.setScalar(Math.random() * 2);
+                        else c.scale.setScalar(1);
+                    });
+                } };
+            },
+            audio: buildHeavenAudio
+        }
+    ];
+
+    // ==========================================
+    // 终极解构排版引擎 (The Escalating Typography)
+    // 核心修改：前期极其清晰规整，后期彻底撕裂狂暴
+    // ==========================================
+    function fireParadoxText(sceneData) {
+        const textStr = sceneData.texts[Math.floor(Math.random() * sceneData.texts.length)];
+        const container = document.getElementById('memory-text-container');
+        const el = document.createElement('div');
+        
+        let innerHTML = '';
+        
+        if(sceneData.polarity === 'hell') {
+            // 【地狱：从涂鸦到碎肉】
+            el.className = 'memory-flash';
+            el.style.width = '100%'; 
+            
+            const symbols = ['⸸', '✗', '†', '⍟', '🩸'];
+            
+            // 疯狂指数越低，文字越规整；越高，文字越炸裂
+            let symbolChance = Math.max(0, 0.99 - (intensityLevel * 0.02)); 
+            
+            for (let char of textStr) {
+                let charToRender = Math.random() > symbolChance ? symbols[Math.floor(Math.random()*symbols.length)] : char;
+                let scale = 1 + Math.random() * (intensityLevel * 0.1); 
+                
+                let shadowSpread = intensityLevel * 0.2;
+                let shadowX1 = (Math.random()-0.5) * shadowSpread; let shadowY1 = (Math.random()-0.5) * shadowSpread;
+                let shadowX2 = (Math.random()-0.5) * shadowSpread; let shadowY2 = (Math.random()-0.5) * shadowSpread;
+                
+                let marginSpread = intensityLevel * 0.5;
+                let marginX = (Math.random() - 0.5) * marginSpread;
+                let marginY = (Math.random() - 0.5) * marginSpread;
+                
+                let rotSpread = intensityLevel * 4;
+                let rx = (Math.random()-0.5) * rotSpread;
+                let ry = (Math.random()-0.5) * rotSpread;
+
+                // 初期清晰的黑体红字，后期破碎背景
+                let bgOpacity = 0.5 + Math.random()*0.5;
+                let clipPath = intensityLevel > 5 ? `clip-path: polygon(${Math.random()*20}% ${Math.random()*20}%, ${80+Math.random()*20}% ${Math.random()*20}%, ${80+Math.random()*20}% ${80+Math.random()*20}%, ${Math.random()*20}% ${80+Math.random()*20}%);` : '';
+
+                let charStyle = `
+                    font-family: 'Heiti SC', 'SimHei', 'Impact', sans-serif;
+                    font-weight: 900;
+                    margin: ${marginY}vw ${marginX}vw;
+                    font-size: ${6 + Math.random() * (2 + intensityLevel*0.5)}vw;
+                    text-shadow: ${shadowX1}vw ${shadowY1}vw 0 #f00, ${shadowX2}vw ${shadowY2}vw 0 #00f, 0 5px 5px #000;
+                    background: rgba(${Math.random()*150}, 0, 0, ${bgOpacity});
+                    display: inline-block;
+                    transform: rotateX(${rx}deg) rotateY(${ry}deg);
+                    ${clipPath}
+                `;
+                // 只有后期才加入肉块蠕动动画，前期保持安静的压迫感
+                let animClass = intensityLevel > 3 ? 'meat-quiver' : '';
+                innerHTML += `<span class="${animClass}" style="${charStyle}">${charToRender}</span>`;
+            }
+            el.innerHTML = innerHTML;
+
+            el.style.left = `50%`;
+            el.style.top = `${20 + Math.random() * 60}%`;
+            // 初期平正，后期倾斜
+            let tilt = (Math.random()-0.5) * (intensityLevel * 2);
+            el.style.transform = `translate(-50%, -50%) rotate(${tilt}deg)`;
+            
+            container.appendChild(el);
+            
+            if (intensityLevel > 4) {
+                document.body.classList.add('screen-tear');
+                setTimeout(() => document.body.classList.remove('screen-tear'), 100);
+            }
+
+            setTimeout(() => { el.style.opacity = 1; }, 10);
+            setTimeout(() => { el.style.opacity = 0; setTimeout(()=>el.remove(), 200); }, 400 + Math.random()*200); 
+            
+        } else if (sceneData.polarity === 'heaven') {
+            // 【天堂：从威严石碑到病态极权阵列】
+            // 初期极其清晰地砸在屏幕中央
+            
+            let scaleY = 1 + (intensityLevel * 0.1); 
+            let scaleX = Math.max(0.2, 1 - (intensityLevel * 0.02)); 
+            
+            // 只有后期才会偶尔产生90度旋转，前期全是正向压迫
+            let rot = Math.random() > Math.max(0.1, 1 - intensityLevel * 0.05) ? 90 : 0;
+            
+            let mainStyle = `
+                display: block;
+                letter-spacing: ${2 + Math.random() * Math.min(3, intensityLevel*0.5)}vw;
+                font-size: ${6 + Math.random() * Math.min(3, intensityLevel)}vw;
+                transform: scale(${scaleX}, ${scaleY}) rotate(${rot}deg);
+            `;
+            
+            // 初期单句，后期可能是铺天盖地的覆盖
+            if (intensityLevel > 6 && Math.random() < 0.5) {
+                el.className = 'memory-flash heaven-dominate'; 
+                el.innerHTML = `<div style="${mainStyle}">${textStr}</div>`;
+                el.style.left = `${Math.random() * 100}%`;
+                el.style.top = `${Math.random() * 100}%`;
+            } else {
+                // 标准清晰的砸屏
+                el.className = 'memory-flash'; 
+                el.style.width = '100vw';
+                el.style.color = '#000';
+                el.style.background = '#fff';
+                el.style.fontFamily = "'Songti SC', 'SimSun', 'Times New Roman', serif";
+                el.style.fontWeight = '900';
+                el.style.textAlign = 'center';
+                el.style.mixBlendMode = 'exclusion';
+                el.style.padding = '5vw 0';
+                el.style.boxShadow = '0 0 50vw #fff, 0 0 15vw cyan';
+                
+                el.innerHTML = `<div style="${mainStyle}">${textStr}</div>`;
+                el.style.left = `50%`;
+                el.style.top = `50%`;
+                el.style.transform = `translate(-50%, -50%)`;
+            }
+            
+            container.appendChild(el);
+            
+            setTimeout(() => { el.style.opacity = 1; }, 10);
+            let flashDuration = intensityLevel > 6 ? 100 : 800; // 后期变成闪爆，前期让你看清楚
+            setTimeout(() => { el.style.opacity = 0; setTimeout(()=>el.remove(), 100); }, flashDuration); 
+        }
+    }
+
+    // ==========================================
+    // Three.js 核心引擎
+    // ==========================================
+    let scene, camera, renderer;
+    let currentThemeGroup = new THREE.Group();
+    let currentSceneData = null;
+    let clock = new THREE.Clock();
+
+    function initThree() {
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x000000, 0.01);
+        camera = new THREE.PerspectiveCamera(90, window.innerWidth / window.innerHeight, 0.01, 2000);
+        
+        renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" }); 
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+        scene.add(ambientLight);
+        const pointLight = new THREE.PointLight(0xffffff, 1.5, 800);
+        camera.add(pointLight); 
+        scene.add(camera);
+
+        scene.add(currentThemeGroup);
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    }
+
+    // --- 纪元更迭 ---
+    function forceCycleShift() {
+        intensityLevel++; 
+
+        const filterLayer = document.getElementById('filter-layer');
+        filterLayer.classList.remove('strobe-collapse');
+        void filterLayer.offsetWidth; 
+        // 前期没那么严重的频闪，后期开启物理摧毁
+        if (intensityLevel > 2) filterLayer.classList.add('strobe-collapse');
+
+        let nextScene;
+        do { nextScene = scenes[Math.floor(Math.random() * scenes.length)]; } 
+        while (currentSceneData && nextScene.polarity === currentSceneData.polarity); 
+        
+        currentSceneData = nextScene;
+        let currentPolarity = currentSceneData.polarity;
+
+        filterLayer.style.filter = currentSceneData.filter;
+        scene.background = new THREE.Color(currentSceneData.bgColor);
+        scene.fog.color.setHex(currentSceneData.fogColor);
+        scene.fog.density = 0.01 + intensityLevel * 0.001; 
+
+        while(currentThemeGroup.children.length > 0) {
+            let child = currentThemeGroup.children[0];
+            currentThemeGroup.remove(child); child.geometry.dispose();
+        }
+        currentThemeGroup.position.set(0,0,0); currentThemeGroup.rotation.set(0,0,0);
+        currentSceneData.build(currentThemeGroup, intensityLevel);
+
+        if(currentPolarity === 'heaven') {
+            camera.position.set(0, 0, 150);
+            camera.rotation.set(0, 0, 0); 
+        } else {
+            camera.position.set((Math.random()-0.5)*50, (Math.random()-0.5)*50, (Math.random()-0.5)*50);
+            camera.rotation.set(
+                (Math.random()-0.5)*Math.PI, 
+                (Math.random()-0.5)*Math.PI, 
+                (Math.random()-0.5)*Math.PI 
+            ); 
+        }
+
+        clearAudio();
+        currentSceneData.audio();
+
+        let textCount = currentPolarity === 'heaven' ? (intensityLevel > 6 ? 5 : 1) : 2;
+        for(let i=0; i<textCount; i++) {
+            setTimeout(() => fireParadoxText(currentSceneData), Math.random()*1000);
+        }
+
+        // 初期留给你多一点时间去阅读和适应 (6~12秒)，后期疯狂加速 (2~5秒)
+        let baseTime = Math.max(2000, 8000 - intensityLevel * 500);
+        let nextShiftTime = baseTime + Math.random() * baseTime;
+        clearTimeout(cycleTimeout);
+        cycleTimeout = setTimeout(forceCycleShift, nextShiftTime);
+    }
+
+    // ==========================================
+    // 渲染循环 (Total Deconstruction)
+    // ==========================================
+    let targetRotX = 0, targetRotY = 0;
+
+    document.addEventListener('mousemove', (e) => {
+        if(!audioCtx || !currentSceneData) return;
+        let mx = (e.clientX / window.innerWidth) * 2 - 1;
+        let my = -(e.clientY / window.innerHeight) * 2 + 1;
+        
+        // 鼠标反转几率随等级上升
+        let invert = (currentSceneData.polarity === 'hell' && Math.random() < (intensityLevel*0.02)) ? -1 : 1;
+        targetRotY += -mx * Math.PI * 0.05 * invert;
+        targetRotX += my * Math.PI * 0.05 * invert;
+    });
+
+    function animate() {
+        requestAnimationFrame(animate);
+        if(!audioCtx || !currentSceneData) return;
+
+        let delta = clock.getDelta();
+        let time = clock.getElapsedTime();
+
+        if(currentThemeGroup.userData.anim) {
+            currentThemeGroup.userData.anim(currentThemeGroup, time, delta);
+        }
+
+        camera.rotation.x += (targetRotX - camera.rotation.x) * 0.05;
+        camera.rotation.y += (targetRotY - camera.rotation.y) * 0.05;
+
+        let baseFov = 90;
+        if(currentSceneData.polarity === 'heaven') {
+            // 天堂的极端暴虐镜头：随着等级上升才开始突跳，初期是安静的
+            if(intensityLevel > 5 && Math.random() < (0.01 * intensityLevel)) {
+                camera.fov = Math.random() > 0.5 ? 20 : 160; 
+            } else {
+                camera.fov += (70 - camera.fov) * 0.2; 
+            }
+            
+            if(intensityLevel > 4 && Math.random() < (0.02 * intensityLevel)) {
+                camera.rotation.z = Math.floor(Math.random() * 4) * (Math.PI / 2); 
+            } else {
+                camera.rotation.z += (0 - camera.rotation.z) * 0.1;
+            }
+            
+        } else {
+            let fovWarp = Math.sin(time * (1+intensityLevel*0.1)) * (5 * intensityLevel);
+            camera.fov = Math.min(175, baseFov + intensityLevel*1.5 + fovWarp);
+            camera.rotation.z += Math.sin(time * 3) * 0.005 * intensityLevel; 
+        }
+        camera.updateProjectionMatrix();
+
+        // 闪现文字的频率随等级上升
+        let flashProb = currentSceneData.polarity === 'heaven' ? (0.005 * intensityLevel) : (0.02 + intensityLevel*0.002);
+        if(Math.random() < flashProb) {
+            fireParadoxText(currentSceneData);
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    // ==========================================
+    // 死亡启动
+    // ==========================================
+    document.getElementById('init-screen').addEventListener('click', async () => {
+        document.getElementById('init-screen').style.display = 'none';
+        document.body.style.cursor = 'none';
+        
+        initAudio();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        initThree();
+        
+        forceCycleShift(); 
+        animate();
+    });
+
+</script>
+</body>
+</html>
